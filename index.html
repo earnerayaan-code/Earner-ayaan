@@ -1,227 +1,346 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI Expert Portfolio</title>
-<meta name="description" content="Portfolio of a student learning AI, Python, coding, graphic design, video editing and YouTube content creation.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
+<title>Habit Tracker</title>
+<meta name="claude:search" content="A monthly habit tracker with a 31-day grid, tap-to-tick habits, a nightly sleep log with a chart, and stats for discipline score, longest streak and per-habit totals. Works on phone and desktop, in light and dark mode. Also known as a habit grid, daily habit log or small habit journal.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2e6a4f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one column header, scrollable tracker grid, stats and sleep chart below. */
+:root{
+  --bg:#f5f4ef; --surface:#ffffff; --fg:#1c1d1a; --muted:#77766e;
+  --line:#e2e0d8; --accent:#2e6a4f; --accent-soft:#d9eadf; --warn:#a85d1a;
+  --sleep:#4d6fa8; --todo:#f0efe9;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#131411; --surface:#1c1e1a; --fg:#eceae3; --muted:#9b998f;
+    --line:#33362f; --accent:#7fc39e; --accent-soft:#243a2d; --warn:#e3a062;
+    --sleep:#8fb0e6; --todo:#22241f; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#131411; --surface:#1c1e1a; --fg:#eceae3; --muted:#9b998f;
+  --line:#33362f; --accent:#7fc39e; --accent-soft:#243a2d; --warn:#e3a062;
+  --sleep:#8fb0e6; --todo:#22241f; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font:14px/1.45 Inter, system-ui, -apple-system, sans-serif;
+  padding-block:16px 32px;
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));
+  max-width:980px; margin-inline:auto;
+}
+h1,h2,h3{font-family:"Space Grotesk", Inter, sans-serif; margin:0; text-wrap:balance}
+h1{font-size:26px; letter-spacing:-0.01em}
+h2{font-size:16px; margin-bottom:10px}
+.sub{color:var(--muted); font-size:13px; margin-top:4px}
+.top{display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; justify-content:space-between; margin-bottom:16px}
+.controls{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+select,input[type=number],button.ghost{
+  font:inherit; color:var(--fg); background:var(--surface);
+  border:1px solid var(--line); border-radius:8px; padding:7px 10px; min-height:36px;
+}
+input[type=number]{width:64px}
+button.ghost{cursor:pointer}
+button.ghost:focus-visible,select:focus-visible,input:focus-visible,.tick:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.card{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:16px}
+.scroll{overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:10px}
+table{border-collapse:separate; border-spacing:0; font-variant-numeric:tabular-nums; min-width:100%}
+th,td{padding:0; text-align:center}
+th.day{font-size:11px; color:var(--muted); font-weight:500; width:30px; min-width:30px; height:26px}
+th.day.today{color:var(--accent); font-weight:700}
+td.name, th.name{
+  position:sticky; left:0; z-index:2; background:var(--surface);
+  text-align:left; padding:6px 10px 6px 0; min-width:150px; font-size:13px; font-weight:500;
+}
+th.name{font-size:11px; color:var(--muted); font-weight:500}
+td.done, th.done{position:sticky; right:0; background:var(--surface); padding-left:10px; font-weight:600; min-width:52px}
+td.cell{padding:2px}
+.tick{
+  width:26px; height:26px; border-radius:7px; border:1px solid var(--line);
+  background:var(--todo); cursor:pointer; padding:0; display:block; margin:auto;
+  transition:background .15s, border-color .15s;
+}
+.tick[aria-pressed="true"]{background:var(--accent); border-color:var(--accent)}
+.tick[data-state="2"]{background:var(--warn); border-color:var(--warn); color:var(--surface); font:600 13px/24px Inter, system-ui, sans-serif}
+.tick[data-state="2"]::before{content:"✕"}
+.tick[aria-pressed="true"]::after{content:""; display:block; width:7px; height:12px; margin:5px auto 0; border:solid var(--surface); border-width:0 2.5px 2.5px 0; transform:rotate(45deg)}
+td.today-col .tick{outline:1px dashed var(--accent); outline-offset:1px}
+tr.sep td{border-top:1px solid var(--line)}
+.sleep-in{width:44px; height:28px; font-size:12px; padding:2px 4px; text-align:center; min-height:0; border-radius:6px; font-variant-numeric:tabular-nums}
+.note{font-size:12px; color:var(--muted); margin-top:10px}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
+.add-form{display:flex; gap:8px; flex-wrap:wrap}
+.add-form input{flex:1; min-width:200px; font:inherit; color:var(--fg); background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:8px 10px; min-height:36px}
+.add-form button.primary{font:inherit; font-weight:600; cursor:pointer; color:var(--surface); background:var(--accent); border:1px solid var(--accent); border-radius:8px; padding:7px 14px; min-height:36px}
+.add-form input:focus-visible,.add-form button.primary:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.rm{font:inherit; font-size:12px; cursor:pointer; color:var(--muted); background:none; border:1px solid var(--line); border-radius:6px; padding:0 6px; min-height:22px; line-height:20px; margin-left:4px}
+.rm.armed{color:var(--warn); border-color:var(--warn); font-weight:600}
+.rm:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px}
+.stat{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px}
+.stat .k{font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em}
+.stat .v{font-family:"Space Grotesk", Inter, sans-serif; font-size:30px; font-weight:700; margin-top:4px; font-variant-numeric:tabular-nums}
+.stat .s{font-size:12px; color:var(--muted); margin-top:2px}
+.bars{display:grid; gap:8px}
+.bar-row{display:grid; grid-template-columns:minmax(110px,160px) 1fr 48px; gap:10px; align-items:center; font-size:13px}
+.track{height:10px; border-radius:6px; background:var(--todo); overflow:hidden}
+.fill{height:100%; background:var(--accent); border-radius:6px}
+.bar-row .n{text-align:right; font-variant-numeric:tabular-nums; color:var(--muted)}
+svg text{fill:var(--muted); font-size:11px; font-family:Inter, system-ui, sans-serif}
+.empty-note{color:var(--muted); font-size:13px}
+@media (max-width:480px){ .bar-row{grid-template-columns:96px 1fr 40px} }
+@media (prefers-reduced-motion: reduce){ .tick{transition:none} }
+</style>
 
-<div class="grain"></div>
-
-<header class="nav" id="nav">
-  <a href="#top" class="nav__brand">N·A</a>
-  <nav class="nav__links" id="navLinks">
-    <a href="#about">About</a>
-    <a href="#skills">Skills</a>
-    <a href="#projects">Projects</a>
-    <a href="#contact">Contact</a>
-  </nav>
-  <button class="nav__toggle" id="navToggle" aria-label="Toggle menu" aria-expanded="false">
-    <span></span><span></span><span></span>
-  </button>
+<header class="top">
+  <div>
+    <h1>Habit Tracker</h1>
+    <div class="sub">Small habits, big changes. Tap a box to tick it.</div>
+  </div>
+  <div class="controls">
+    <select id="month" aria-label="Month"></select>
+    <input id="year" type="number" min="2000" max="2100" aria-label="Year">
+    <button class="ghost" id="theme" type="button" aria-label="Toggle light or dark theme">Theme</button>
+  </div>
 </header>
 
-<main>
+<section class="card add-card" aria-label="Add habit">
+  <form id="addForm" class="add-form">
+    <label for="newHabit" class="sr">New habit name</label>
+    <input id="newHabit" type="text" maxlength="40" placeholder="Naya habit likho, jaise Gym ya Practice guitar" autocomplete="off" required>
+    <button class="primary" type="submit">+ Add habit</button>
+  </form>
+  <div class="note" id="addMsg" aria-live="polite"></div>
+</section>
 
-  <section class="hero" id="top">
-    <canvas id="net" class="hero__canvas" aria-hidden="true"></canvas>
-    <div class="hero__inner">
-      <p class="hero__kicker">Portfolio</p>
-      <h1 class="hero__title">AI Expert Portfolio</h1>
-      <p class="hero__lede">
-        I'm a student building fluency across artificial intelligence, Python,
-        software development, design, and video — one project at a time.
-      </p>
-      <div class="hero__actions">
-        <a href="#projects" class="btn btn--primary">See my work</a>
-        <a href="#contact" class="btn btn--ghost">Get in touch</a>
-      </div>
-    </div>
-    <div class="hero__scroll" aria-hidden="true">
-      <span></span>
-    </div>
-  </section>
+<section class="card" aria-label="Monthly habit grid">
+  <div class="scroll">
+    <table id="grid"></table>
+  </div>
+  <div class="note">Ek tap = ✓ done, dobara tap = ✕ missed, teesri baar tap = khali. Scroll sideways for all days. Sleep row: hours slept that night (use 7.5, 8 and so on).</div>
+</section>
 
-  <section class="about" id="about">
-    <div class="about__grid">
-      <h2 class="section__title">About me</h2>
-      <div class="about__body">
-        <p>
-          I'm currently learning artificial intelligence and Python from the ground up —
-          working through models, algorithms, and real code rather than just theory.
-          Alongside that, I'm building a broader toolkit in software development, graphic
-          design, video editing, and YouTube content creation, because I think the most
-          interesting work sits between technical skill and creative expression.
-        </p>
-        <p>
-          This site is a running record of that learning: the tools I'm getting comfortable
-          with, and the projects I'm building along the way. I'm early in the journey and
-          treating every project as practice for the next, larger one.
-        </p>
-      </div>
-    </div>
-  </section>
+<section class="stats" id="stats" aria-label="Summary"></section>
 
-  <section class="skills" id="skills">
-    <h2 class="section__title">Skills</h2>
-    <div class="skills__grid">
+<section class="card" aria-label="Habit totals">
+  <h2>Habit progress</h2>
+  <div class="bars" id="bars"></div>
+</section>
 
-      <article class="skill">
-        <svg class="skill__icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-          <circle cx="20" cy="8" r="3" stroke="currentColor" stroke-width="1.6"/>
-          <circle cx="8" cy="26" r="3" stroke="currentColor" stroke-width="1.6"/>
-          <circle cx="32" cy="26" r="3" stroke="currentColor" stroke-width="1.6"/>
-          <circle cx="20" cy="34" r="2.2" stroke="currentColor" stroke-width="1.6"/>
-          <path d="M20 11v10M8 29l10-8M32 29l-10-8M17 30l-6-2M23 30l6-2" stroke="currentColor" stroke-width="1.3"/>
-        </svg>
-        <h3>Artificial Intelligence</h3>
-        <p>Studying machine learning fundamentals, neural networks, and how models are trained and evaluated.</p>
-      </article>
+<section class="card" aria-label="Sleep chart">
+  <h2>Sleep hours per night</h2>
+  <div id="chart"></div>
+  <div class="note">Shaded band = ideal 7 to 9 hours.</div>
+</section>
 
-      <article class="skill">
-        <svg class="skill__icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-          <path d="M14 12l-9 8 9 8M26 12l9 8-9 8M23 9l-6 22" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <h3>Python</h3>
-        <p>Writing scripts and small applications, working with data, and scripting AI experiments.</p>
-      </article>
+<script>
+(function(){
+  const DEFAULT_HABITS = [
+    "Workout","10k steps","Wake up early","Read 20 min","Meditate 10 min",
+    "No phone first hour","Drink 3 L water","Deep work / study","Journal",
+    "No sugar","Sleep by 11 pm","Screen time < 2 h"
+  ];
+  const HKEY = "habit-tracker-habits";
+  let HABITS = DEFAULT_HABITS.slice();
+  try { const saved = JSON.parse(localStorage.getItem(HKEY) || "null"); if (Array.isArray(saved) && saved.length) HABITS = saved; } catch(e){}
+  function saveHabits(){ try { localStorage.setItem(HKEY, JSON.stringify(HABITS)); } catch(e){} }
+  let pendingRm = null;
+  function removeHabit(hi){
+    HABITS.splice(hi, 1);
+    Object.keys(db).forEach(k => { if (db[k] && db[k].done) db[k].done.splice(hi, 1); });
+    pendingRm = null;
+    saveHabits(); save();
+  }
+  const KEY = "habit-tracker-v1";
+  const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
+  const now = new Date();
+  let year = now.getFullYear(), month = now.getMonth();
 
-      <article class="skill">
-        <svg class="skill__icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-          <rect x="6" y="8" width="28" height="20" rx="2" stroke="currentColor" stroke-width="1.6"/>
-          <path d="M6 14h28M12 22h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-          <path d="M14 32h12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-        </svg>
-        <h3>Coding</h3>
-        <p>Comfortable across HTML, CSS, and JavaScript, building interfaces from scratch.</p>
-      </article>
+  let db = {};
+  try { db = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e){ db = {}; }
+  function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){} }
 
-      <article class="skill">
-        <svg class="skill__icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-          <circle cx="20" cy="20" r="13" stroke="currentColor" stroke-width="1.6"/>
-          <circle cx="20" cy="20" r="6" stroke="currentColor" stroke-width="1.6"/>
-          <path d="M20 7v6M20 27v6M7 20h6M27 20h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-        </svg>
-        <h3>Graphic Design</h3>
-        <p>Designing layouts, thumbnails, and visual identity with an eye for clarity and contrast.</p>
-      </article>
+  const $ = id => document.getElementById(id);
+  const daysIn = (y,m) => new Date(y, m+1, 0).getDate();
+  const mkey = () => year + "-" + String(month+1).padStart(2,"0");
 
-      <article class="skill">
-        <svg class="skill__icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-          <rect x="5" y="10" width="24" height="18" rx="2" stroke="currentColor" stroke-width="1.6"/>
-          <path d="M29 16l6-4v16l-6-4" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-          <path d="M14 15l7 5-7 5V15z" fill="currentColor"/>
-        </svg>
-        <h3>Video Editing</h3>
-        <p>Cutting, pacing, and color-grading footage into finished, watchable videos.</p>
-      </article>
+  function data(){
+    const n = daysIn(year, month), k = mkey();
+    if (!db[k] || db[k].done.length !== HABITS.length || db[k].done[0].length !== n) {
+      const old = db[k] || {};
+      db[k] = {
+        done: HABITS.map((_, i) => {
+          const prev = old.done && old.done[i] ? old.done[i] : [];
+          return Array.from({length:n}, (_, d) => prev[d] === true || prev[d] === 1 ? 1 : (prev[d] === 2 ? 2 : 0));
+        }),
+        sleep: Array.from({length:n}, (_, d) => old.sleep && typeof old.sleep[d] === "number" ? old.sleep[d] : null)
+      };
+    }
+    return db[k];
+  }
 
-      <article class="skill">
-        <svg class="skill__icon" viewBox="0 0 40 40" fill="none" aria-hidden="true">
-          <rect x="4" y="10" width="32" height="20" rx="5" stroke="currentColor" stroke-width="1.6"/>
-          <path d="M17 15l9 5-9 5V15z" fill="currentColor"/>
-        </svg>
-        <h3>YouTube Content</h3>
-        <p>Planning, filming, and publishing content — thinking through hooks, pacing, and audience.</p>
-      </article>
+  // Days counted for the score: up to today if this is the current month, else the whole month.
+  function elapsedDays(){
+    const n = daysIn(year, month);
+    if (year === now.getFullYear() && month === now.getMonth()) return now.getDate();
+    const first = new Date(year, month, 1), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return today < first ? 0 : n;
+  }
 
-    </div>
-  </section>
+  function fillMonthPicker(){
+    const sel = $("month"); sel.innerHTML = "";
+    MONTHS.forEach((m, i) => { const o = document.createElement("option"); o.value = i; o.textContent = m; sel.appendChild(o); });
+    sel.value = month;
+    $("year").value = year;
+  }
 
-  <section class="projects" id="projects">
-    <h2 class="section__title">Projects</h2>
-    <div class="projects__grid">
+  function render(){
+    const d = data(), n = daysIn(year, month);
+    const isThisMonth = year === now.getFullYear() && month === now.getMonth();
+    const todayDay = now.getDate();
 
-      <article class="project">
-        <div class="project__media" data-tag="AI · Python"></div>
-        <div class="project__body">
-          <h3>Handwritten Digit Classifier</h3>
-          <p>A neural network trained on the MNIST dataset to recognize handwritten digits, built to understand the fundamentals of model training and evaluation.</p>
-          <ul class="project__stack">
-            <li>Python</li><li>NumPy</li><li>Neural Networks</li>
-          </ul>
-        </div>
-      </article>
+    // Grid
+    let h = "<thead><tr><th class='name'>Habit</th>";
+    for (let i = 1; i <= n; i++) h += "<th class='day" + (isThisMonth && i === todayDay ? " today" : "") + "'>" + i + "</th>";
+    h += "<th class='done'>Done</th></tr></thead><tbody>";
+    HABITS.forEach((name, hi) => {
+      const count = d.done[hi].filter(v => v === 1).length;
+      const armed = pendingRm === hi;
+      h += "<tr><td class='name'><span>" + name + "</span> <button class='rm" + (armed ? " armed" : "") + "' type='button' data-rm='" + hi + "' aria-label='" + (armed ? "Confirm remove " : "Remove ") + name + "'>" + (armed ? "Sure?" : "×") + "</button></td>";
+      for (let i = 0; i < n; i++) {
+        const st = d.done[hi][i];
+        h += "<td class='cell" + (isThisMonth && i+1 === todayDay ? " today-col" : "") + "'><button class='tick' type='button' data-h='" + hi + "' data-d='" + i + "' data-state='" + st + "' aria-pressed='" + (st === 1) + "' aria-label='" + name + ", day " + (i+1) + (st === 1 ? ", done" : (st === 2 ? ", missed" : "")) + "'></button></td>";
+      }
+      h += "<td class='done'>" + count + "</td></tr>";
+    });
+    h += "<tr class='sep'><td class='name'>Sleep (hrs)</td>";
+    for (let i = 0; i < n; i++) {
+      const v = d.sleep[i] == null ? "" : d.sleep[i];
+      h += "<td class='cell'><input class='sleep-in' type='number' min='0' max='24' step='0.5' data-s='" + i + "' value='" + v + "' aria-label='Sleep hours, day " + (i+1) + "'></td>";
+    }
+    h += "<td class='done'></td></tr></tbody>";
+    $("grid").innerHTML = h;
 
-      <article class="project">
-        <div class="project__media" data-tag="Web · JavaScript"></div>
-        <div class="project__body">
-          <h3>Personal Portfolio Site</h3>
-          <p>This site — designed and built from scratch with HTML, CSS, and JavaScript, including the animated network hero above.</p>
-          <ul class="project__stack">
-            <li>HTML</li><li>CSS</li><li>JavaScript</li>
-          </ul>
-        </div>
-      </article>
+    // Stats
+    const elapsed = elapsedDays();
+    let possible = HABITS.length * elapsed, doneTotal = 0;
+    for (let hi = 0; hi < HABITS.length; hi++) for (let i = 0; i < elapsed; i++) if (d.done[hi][i] === 1) doneTotal++;
+    const score = possible ? Math.round(doneTotal / possible * 100) : 0;
 
-      <article class="project">
-        <div class="project__media" data-tag="Design"></div>
-        <div class="project__body">
-          <h3>Brand & Thumbnail Kit</h3>
-          <p>A set of YouTube thumbnails and a small brand kit — logo, color palette, and type system — designed for a channel concept.</p>
-          <ul class="project__stack">
-            <li>Graphic Design</li><li>Typography</li>
-          </ul>
-        </div>
-      </article>
+    let longest = 0, run = 0;
+    for (let i = 0; i < n; i++) {
+      const any = HABITS.some((_, hi) => d.done[hi][i] === 1);
+      run = any ? run + 1 : 0;
+      if (run > longest) longest = run;
+    }
+    const sleepVals = d.sleep.slice(0, Math.max(elapsed, 0)).filter(v => typeof v === "number");
+    const avgSleep = sleepVals.length ? (sleepVals.reduce((a,b)=>a+b,0) / sleepVals.length) : null;
 
-      <article class="project">
-        <div class="project__media" data-tag="Video"></div>
-        <div class="project__body">
-          <h3>Short-Form Edit Reel</h3>
-          <p>A compilation of short-form edits exploring pacing, sound design, and cuts built for retention.</p>
-          <ul class="project__stack">
-            <li>Video Editing</li><li>Sound Design</li>
-          </ul>
-        </div>
-      </article>
+    $("stats").innerHTML =
+      stat("Discipline score", score + "%", doneTotal + " of " + possible + " boxes ticked") +
+      stat("Longest streak", longest, "days with at least one habit") +
+      stat("Avg sleep", avgSleep == null ? "–" : avgSleep.toFixed(1) + " h", sleepVals.length + " nights logged") +
+      stat("Total ticks", doneTotal, "this month");
 
-    </div>
-  </section>
+    // Per-habit bars
+    $("bars").innerHTML = HABITS.map((name, hi) => {
+      const c = d.done[hi].slice(0, elapsed).filter(v => v === 1).length;
+      const pct = elapsed ? Math.round(c / elapsed * 100) : 0;
+      return "<div class='bar-row'><span>" + name + "</span><div class='track'><div class='fill' style='width:" + pct + "%'></div></div><span class='n'>" + c + "/" + elapsed + "</span></div>";
+    }).join("");
 
-  <section class="contact" id="contact">
-    <div class="contact__inner">
-      <h2 class="section__title">Contact</h2>
-      <p class="contact__lede">Have a project in mind, or just want to say hello? Reach out below.</p>
+    renderChart(d.sleep, n);
+  }
 
-      <form class="contact__form" id="contactForm">
-        <div class="field">
-          <label for="name">Name</label>
-          <input type="text" id="name" name="name" required autocomplete="name">
-        </div>
-        <div class="field">
-          <label for="email">Email</label>
-          <input type="email" id="email" name="email" required autocomplete="email">
-        </div>
-        <div class="field">
-          <label for="message">Message</label>
-          <textarea id="message" name="message" rows="5" required></textarea>
-        </div>
-        <button type="submit" class="btn btn--primary">Send message</button>
-        <p class="contact__note" id="contactNote"></p>
-      </form>
+  function stat(k, v, s){
+    return "<div class='stat'><div class='k'>" + k + "</div><div class='v'>" + v + "</div><div class='s'>" + s + "</div></div>";
+  }
 
-      <div class="contact__links">
-        <a href="mailto:you@example.com">you@example.com</a>
-        <a href="https://github.com/" target="_blank" rel="noopener">GitHub</a>
-        <a href="https://youtube.com/" target="_blank" rel="noopener">YouTube</a>
-        <a href="https://linkedin.com/" target="_blank" rel="noopener">LinkedIn</a>
-      </div>
-    </div>
-  </section>
+  function renderChart(sleep, n){
+    const W = Math.max(420, n * 16 + 40), H = 190, pad = {l:28, r:8, t:12, b:26};
+    const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
+    const y = v => pad.t + ih - (v / 10) * ih;
+    const bw = iw / n;
+    let s = "<div class='scroll'><svg viewBox='0 0 " + W + " " + H + "' width='100%' role='img' aria-label='Sleep hours bar chart' style='min-width:" + Math.min(W, 420) + "px'>";
+    s += "<rect x='" + pad.l + "' y='" + y(9) + "' width='" + iw + "' height='" + (y(7) - y(9)) + "' style='fill:var(--accent-soft)'/>";
+    [0,5,10].forEach(t => {
+      s += "<line x1='" + pad.l + "' x2='" + (W - pad.r) + "' y1='" + y(t) + "' y2='" + y(t) + "' style='stroke:var(--line)' stroke-width='1'/>";
+      s += "<text x='" + (pad.l - 6) + "' y='" + (y(t) + 4) + "' text-anchor='end'>" + t + "</text>";
+    });
+    for (let i = 0; i < n; i++) {
+      const v = sleep[i];
+      const x = pad.l + i * bw + bw * 0.2;
+      if (typeof v === "number") {
+        const top = y(Math.min(v, 10));
+        s += "<rect x='" + x.toFixed(1) + "' y='" + top.toFixed(1) + "' width='" + (bw * 0.6).toFixed(1) + "' height='" + (pad.t + ih - top).toFixed(1) + "' rx='2' style='fill:var(--sleep)'/>";
+      }
+      if ((i + 1) === 1 || (i + 1) % 5 === 0) s += "<text x='" + (x + bw*0.3).toFixed(1) + "' y='" + (H - 8) + "' text-anchor='middle'>" + (i+1) + "</text>";
+    }
+    s += "</svg></div>";
+    $("chart").innerHTML = s;
+  }
 
-</main>
+  $("grid").addEventListener("click", e => {
+    const rm = e.target.closest(".rm");
+    if (rm) {
+      const hi = +rm.dataset.rm;
+      if (pendingRm === hi) {
+        const name = HABITS[hi];
+        removeHabit(hi);
+        $("addMsg").textContent = "\"" + name + "\" remove ho gaya.";
+      } else {
+        pendingRm = hi;
+      }
+      render();
+      return;
+    }
+    const b = e.target.closest(".tick"); if (!b) return;
+    const d = data(), hi = +b.dataset.h, i = +b.dataset.d;
+    d.done[hi][i] = (d.done[hi][i] + 1) % 3;
+    save(); render();
+  });
+  $("grid").addEventListener("change", e => {
+    const inp = e.target.closest(".sleep-in"); if (!inp) return;
+    const d = data(), i = +inp.dataset.s, v = parseFloat(inp.value);
+    d.sleep[i] = isNaN(v) ? null : Math.max(0, Math.min(24, v));
+    save(); render();
+  });
+  $("month").addEventListener("change", e => { month = +e.target.value; fillMonthPicker(); render(); });
+  $("year").addEventListener("change", e => {
+    const y = parseInt(e.target.value, 10);
+    if (y >= 2000 && y <= 2100) { year = y; render(); } else { $("year").value = year; }
+  });
+  $("theme").addEventListener("click", () => {
+    const root = document.documentElement;
+    const dark = root.getAttribute("data-theme") === "dark" || (!root.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
+    root.setAttribute("data-theme", dark ? "light" : "dark");
+  });
 
-<footer class="footer">
-  <p>&copy; <span id="year"></span> AI Expert Portfolio. Built with HTML, CSS &amp; JavaScript.</p>
-</footer>
+  $("addForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const inp = $("newHabit"), msg = $("addMsg");
+    const name = inp.value.replace(/[<>&"']/g, "").trim().replace(/\s+/g, " ");
+    if (!name) { msg.textContent = "Habit ka naam likho."; return; }
+    if (HABITS.some(h => h.toLowerCase() === name.toLowerCase())) { msg.textContent = "Ye habit pehle se hai."; return; }
+    HABITS.push(name);
+    saveHabits();
+    inp.value = "";
+    msg.textContent = "\"" + name + "\" add ho gaya. ✅";
+    render();
+  });
 
-<script src="script.js"></script>
-</body>
-</html>
+  fillMonthPicker();
+  render();
+})();
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+}
+</script>
