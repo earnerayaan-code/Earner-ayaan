@@ -1,0 +1,26 @@
+name: Inspect Android Project
+
+on:
+  workflow_dispatch:
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract ZIP
+        run: |
+          unzip -q project.zip -d extracted
+
+      - name: Inspect project files
+        run: |
+          find extracted -maxdepth 5 -type f | sort | head -100
+
+      - name: Upload project report
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-report
+          path: extracted/
