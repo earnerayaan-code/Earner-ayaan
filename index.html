@@ -1,346 +1,54 @@
-<title>Habit Tracker</title>
-<meta name="claude:search" content="A monthly habit tracker with a 31-day grid, tap-to-tick habits, a nightly sleep log with a chart, and stats for discipline score, longest streak and per-habit totals. Works on phone and desktop, in light and dark mode. Also known as a habit grid, daily habit log or small habit journal.">
-<meta name="claude:viewport-fit-sides" content="cover">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#2e6a4f">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<title>Earner Ayaan — Habit Space</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.gstatic.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-/* Layout: one column header, scrollable tracker grid, stats and sleep chart below. */
-:root{
-  --bg:#f5f4ef; --surface:#ffffff; --fg:#1c1d1a; --muted:#77766e;
-  --line:#e2e0d8; --accent:#2e6a4f; --accent-soft:#d9eadf; --warn:#a85d1a;
-  --sleep:#4d6fa8; --todo:#f0efe9;
-  color-scheme:light;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --bg:#131411; --surface:#1c1e1a; --fg:#eceae3; --muted:#9b998f;
-    --line:#33362f; --accent:#7fc39e; --accent-soft:#243a2d; --warn:#e3a062;
-    --sleep:#8fb0e6; --todo:#22241f; color-scheme:dark;
-  }
-}
-:root[data-theme="dark"]{
-  --bg:#131411; --surface:#1c1e1a; --fg:#eceae3; --muted:#9b998f;
-  --line:#33362f; --accent:#7fc39e; --accent-soft:#243a2d; --warn:#e3a062;
-  --sleep:#8fb0e6; --todo:#22241f; color-scheme:dark;
-}
-*{box-sizing:border-box}
-body{
-  margin:0; background:var(--bg); color:var(--fg);
-  font:14px/1.45 Inter, system-ui, -apple-system, sans-serif;
-  padding-block:16px 32px;
-  padding-left:max(16px, env(safe-area-inset-left,0px));
-  padding-right:max(16px, env(safe-area-inset-right,0px));
-  max-width:980px; margin-inline:auto;
-}
-h1,h2,h3{font-family:"Space Grotesk", Inter, sans-serif; margin:0; text-wrap:balance}
-h1{font-size:26px; letter-spacing:-0.01em}
-h2{font-size:16px; margin-bottom:10px}
-.sub{color:var(--muted); font-size:13px; margin-top:4px}
-.top{display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; justify-content:space-between; margin-bottom:16px}
-.controls{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
-select,input[type=number],button.ghost{
-  font:inherit; color:var(--fg); background:var(--surface);
-  border:1px solid var(--line); border-radius:8px; padding:7px 10px; min-height:36px;
-}
-input[type=number]{width:64px}
-button.ghost{cursor:pointer}
-button.ghost:focus-visible,select:focus-visible,input:focus-visible,.tick:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
-.card{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; margin-bottom:16px}
-.scroll{overflow-x:auto; -webkit-overflow-scrolling:touch; border-radius:10px}
-table{border-collapse:separate; border-spacing:0; font-variant-numeric:tabular-nums; min-width:100%}
-th,td{padding:0; text-align:center}
-th.day{font-size:11px; color:var(--muted); font-weight:500; width:30px; min-width:30px; height:26px}
-th.day.today{color:var(--accent); font-weight:700}
-td.name, th.name{
-  position:sticky; left:0; z-index:2; background:var(--surface);
-  text-align:left; padding:6px 10px 6px 0; min-width:150px; font-size:13px; font-weight:500;
-}
-th.name{font-size:11px; color:var(--muted); font-weight:500}
-td.done, th.done{position:sticky; right:0; background:var(--surface); padding-left:10px; font-weight:600; min-width:52px}
-td.cell{padding:2px}
-.tick{
-  width:26px; height:26px; border-radius:7px; border:1px solid var(--line);
-  background:var(--todo); cursor:pointer; padding:0; display:block; margin:auto;
-  transition:background .15s, border-color .15s;
-}
-.tick[aria-pressed="true"]{background:var(--accent); border-color:var(--accent)}
-.tick[data-state="2"]{background:var(--warn); border-color:var(--warn); color:var(--surface); font:600 13px/24px Inter, system-ui, sans-serif}
-.tick[data-state="2"]::before{content:"✕"}
-.tick[aria-pressed="true"]::after{content:""; display:block; width:7px; height:12px; margin:5px auto 0; border:solid var(--surface); border-width:0 2.5px 2.5px 0; transform:rotate(45deg)}
-td.today-col .tick{outline:1px dashed var(--accent); outline-offset:1px}
-tr.sep td{border-top:1px solid var(--line)}
-.sleep-in{width:44px; height:28px; font-size:12px; padding:2px 4px; text-align:center; min-height:0; border-radius:6px; font-variant-numeric:tabular-nums}
-.note{font-size:12px; color:var(--muted); margin-top:10px}
-.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
-.add-form{display:flex; gap:8px; flex-wrap:wrap}
-.add-form input{flex:1; min-width:200px; font:inherit; color:var(--fg); background:var(--surface); border:1px solid var(--line); border-radius:8px; padding:8px 10px; min-height:36px}
-.add-form button.primary{font:inherit; font-weight:600; cursor:pointer; color:var(--surface); background:var(--accent); border:1px solid var(--accent); border-radius:8px; padding:7px 14px; min-height:36px}
-.add-form input:focus-visible,.add-form button.primary:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
-.rm{font:inherit; font-size:12px; cursor:pointer; color:var(--muted); background:none; border:1px solid var(--line); border-radius:6px; padding:0 6px; min-height:22px; line-height:20px; margin-left:4px}
-.rm.armed{color:var(--warn); border-color:var(--warn); font-weight:600}
-.rm:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
-.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px}
-.stat{background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:14px}
-.stat .k{font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em}
-.stat .v{font-family:"Space Grotesk", Inter, sans-serif; font-size:30px; font-weight:700; margin-top:4px; font-variant-numeric:tabular-nums}
-.stat .s{font-size:12px; color:var(--muted); margin-top:2px}
-.bars{display:grid; gap:8px}
-.bar-row{display:grid; grid-template-columns:minmax(110px,160px) 1fr 48px; gap:10px; align-items:center; font-size:13px}
-.track{height:10px; border-radius:6px; background:var(--todo); overflow:hidden}
-.fill{height:100%; background:var(--accent); border-radius:6px}
-.bar-row .n{text-align:right; font-variant-numeric:tabular-nums; color:var(--muted)}
-svg text{fill:var(--muted); font-size:11px; font-family:Inter, system-ui, sans-serif}
-.empty-note{color:var(--muted); font-size:13px}
-@media (max-width:480px){ .bar-row{grid-template-columns:96px 1fr 40px} }
-@media (prefers-reduced-motion: reduce){ .tick{transition:none} }
+:root{color-scheme:dark;--bg:#0b1020;--panel:#141c30;--panel2:#19243a;--line:#293650;--text:#f4f7ff;--muted:#9aa8c2;--accent:#8b7cff;--green:#50d6a2;--shadow:0 18px 50px #0004}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% -10%,#28376b 0,transparent 40%),var(--bg);color:var(--text);font:14px 'DM Sans',sans-serif;min-height:100vh;padding:22px 16px 100px}
+main{max-width:1000px;margin:auto}.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:24px}.brand{display:flex;align-items:center;gap:12px}.brandmark{width:44px;height:44px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,#8b7cff,#3bd6b0);font-size:23px;box-shadow:0 8px 24px #7768ff55}.brand h1{font:700 20px 'Space Grotesk';margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.top button,.btn{border:1px solid var(--line);background:#1b2740;color:var(--text);padding:10px 14px;border-radius:12px;font:600 13px 'DM Sans';cursor:pointer}.hero{padding:23px;border:1px solid #344367;border-radius:22px;background:linear-gradient(120deg,#202e52,#171e38 70%);box-shadow:var(--shadow);margin-bottom:20px}.eyebrow{color:#bcb4ff;font-size:11px;font-weight:700;letter-spacing:.13em;text-transform:uppercase}.hero h2{font:700 clamp(24px,5vw,34px) 'Space Grotesk';margin:8px 0}.hero p{color:#b9c5dc;margin:0;line-height:1.55}.sectionhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:22px 0 12px}.sectionhead h3{font:600 17px 'Space Grotesk';margin:0}.add{background:linear-gradient(135deg,#8b7cff,#6a5ce8)!important;border:0!important;box-shadow:0 7px 20px #7668ff44}.folders{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:12px}.folder{position:relative;text-align:left;border:1px solid var(--line);background:linear-gradient(145deg,#19253d,#131b2e);border-radius:18px;padding:15px;color:var(--text);cursor:pointer;min-height:132px;transition:.18s}.folder:active{transform:scale(.98)}.folder.active{border-color:var(--folder,#8b7cff);box-shadow:0 0 0 1px var(--folder,#8b7cff),0 10px 30px #0003}.folder-icon{width:48px;height:48px;display:grid;place-items:center;border-radius:15px;background:color-mix(in srgb,var(--folder,#8b7cff) 22%,transparent);font-size:27px;margin-bottom:13px}.folder-name{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.folder-count{font-size:11px;color:var(--muted);margin-top:4px}.folder-menu{position:absolute;right:9px;top:9px;border:0;background:#ffffff12;color:#d9e1f4;border-radius:8px;width:28px;height:28px;cursor:pointer}.empty{padding:25px;text-align:center;color:var(--muted);border:1px dashed #405071;border-radius:16px}.work{border:1px solid var(--line);background:var(--panel);border-radius:20px;padding:18px;margin-top:20px}.workhead{display:flex;justify-content:space-between;align-items:center;gap:10px}.worktitle{display:flex;align-items:center;gap:11px}.bigicon{font-size:28px}.worktitle h3{font:600 18px 'Space Grotesk';margin:0}.worktitle small{color:var(--muted)}.edit{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:8px 10px;cursor:pointer}.addhabit{display:flex;gap:8px;margin:18px 0}.addhabit input,.field input,.field select{min-width:0;flex:1;background:#0e1628;border:1px solid var(--line);border-radius:11px;padding:12px;color:var(--text);font:inherit;outline:none}.addhabit input:focus,.field input:focus{border-color:var(--accent)}.habitlist{display:grid;gap:9px}.habit{display:flex;align-items:center;gap:11px;background:var(--panel2);border:1px solid #293650;border-radius:13px;padding:11px}.check{width:25px;height:25px;border-radius:8px;border:1px solid #52617d;background:#111a2d;color:#07131b;font-weight:900;cursor:pointer;flex:0 0 auto}.check.done{background:var(--green);border-color:var(--green)}.habitname{flex:1;min-width:0}.habitname.done{text-decoration:line-through;color:#8d9bb4}.remove{border:0;background:transparent;color:#8391aa;font-size:18px;cursor:pointer;padding:3px 7px}.progress{height:7px;background:#0d1527;border-radius:9px;overflow:hidden;margin-top:15px}.progress span{display:block;height:100%;background:linear-gradient(90deg,#8b7cff,#50d6a2);border-radius:9px}.progresslabel{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-top:7px}.modalback{position:fixed;inset:0;background:#050914bb;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}.modalback.show{display:flex}.modal{width:min(420px,100%);background:#172139;border:1px solid #344361;border-radius:20px;padding:20px;box-shadow:var(--shadow)}.modal h3{font:600 19px 'Space Grotesk';margin:0 0 16px}.field{display:grid;gap:7px;margin:12px 0}.field label{font-size:12px;color:var(--muted)}.choices{display:flex;gap:8px;flex-wrap:wrap}.choice{font-size:23px;background:#0e1628;border:1px solid var(--line);border-radius:10px;width:43px;height:43px;cursor:pointer}.choice.selected{border:2px solid var(--accent);background:#302b59}.colors{display:flex;gap:9px;flex-wrap:wrap}.swatch{width:29px;height:29px;border-radius:50%;border:2px solid transparent;cursor:pointer}.swatch.selected{outline:2px solid white;outline-offset:3px}.modalactions{display:flex;justify-content:space-between;gap:8px;margin-top:18px}.danger{color:#ff9b9b!important;border-color:#713b4a!important;background:#381e2b!important}.muted{color:var(--muted)}@media(max-width:520px){body{padding:16px 13px 90px}.hero{padding:19px}.folders{grid-template-columns:repeat(2,minmax(0,1fr))}.folder{min-height:122px;padding:12px}.work{padding:14px}.top button{padding:9px 11px}}
 </style>
-
-<header class="top">
-  <div>
-    <h1>Habit Tracker</h1>
-    <div class="sub">Small habits, big changes. Tap a box to tick it.</div>
-  </div>
-  <div class="controls">
-    <select id="month" aria-label="Month"></select>
-    <input id="year" type="number" min="2000" max="2100" aria-label="Year">
-    <button class="ghost" id="theme" type="button" aria-label="Toggle light or dark theme">Theme</button>
-  </div>
-</header>
-
-<section class="card add-card" aria-label="Add habit">
-  <form id="addForm" class="add-form">
-    <label for="newHabit" class="sr">New habit name</label>
-    <input id="newHabit" type="text" maxlength="40" placeholder="Naya habit likho, jaise Gym ya Practice guitar" autocomplete="off" required>
-    <button class="primary" type="submit">+ Add habit</button>
-  </form>
-  <div class="note" id="addMsg" aria-live="polite"></div>
-</section>
-
-<section class="card" aria-label="Monthly habit grid">
-  <div class="scroll">
-    <table id="grid"></table>
-  </div>
-  <div class="note">Ek tap = ✓ done, dobara tap = ✕ missed, teesri baar tap = khali. Scroll sideways for all days. Sleep row: hours slept that night (use 7.5, 8 and so on).</div>
-</section>
-
-<section class="stats" id="stats" aria-label="Summary"></section>
-
-<section class="card" aria-label="Habit totals">
-  <h2>Habit progress</h2>
-  <div class="bars" id="bars"></div>
-</section>
-
-<section class="card" aria-label="Sleep chart">
-  <h2>Sleep hours per night</h2>
-  <div id="chart"></div>
-  <div class="note">Shaded band = ideal 7 to 9 hours.</div>
-</section>
-
+</head>
+<body><main>
+<header class="top"><div class="brand"><div class="brandmark">✦</div><div><h1>Earner Ayaan</h1><p>Your personal habit space</p></div></div><button id="themeBtn" type="button">☼ Theme</button></header>
+<section class="hero"><div class="eyebrow">YOUR SPACE · YOUR ROUTINE</div><h2>Make every day count.</h2><p>Create folders for different parts of your life. Add habits inside each folder and track your progress — all saved on this device.</p></section>
+<div class="sectionhead"><h3>Your folders</h3><button class="btn add" id="addFolder">＋ Add folder</button></div>
+<div id="folders" class="folders"></div>
+<section id="workspace" class="work" hidden><div class="workhead"><div class="worktitle"><div class="bigicon" id="activeIcon"></div><div><h3 id="activeName"></h3><small id="activeMeta"></small></div></div><button class="edit" id="editFolder">Customize</button></div>
+<form id="habitForm" class="addhabit"><input id="habitInput" maxlength="50" placeholder="Add a habit to this folder…" required><button class="btn add">Add</button></form>
+<div id="habitList" class="habitlist"></div><div class="progress"><span id="progressBar" style="width:0%"></span></div><div class="progresslabel"><span id="progressText">0 completed</span><span id="progressPct">0%</span></div></section>
+</main>
+<div class="modalback" id="modalBack"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><h3 id="modalTitle">Create folder</h3><form id="folderForm"><div class="field"><label for="folderName">Folder name</label><input id="folderName" maxlength="28" placeholder="e.g. Fitness" required></div><div class="field"><label>Choose an icon</label><div class="choices" id="iconChoices"></div></div><div class="field"><label>Folder colour</label><div class="colors" id="colorChoices"></div></div><div class="modalactions"><button type="button" class="btn danger" id="deleteFolder" hidden>Delete folder</button><div style="display:flex;gap:8px;margin-left:auto"><button type="button" class="btn" id="cancelModal">Cancel</button><button class="btn add" type="submit">Save folder</button></div></div></form></section></div>
 <script>
-(function(){
-  const DEFAULT_HABITS = [
-    "Workout","10k steps","Wake up early","Read 20 min","Meditate 10 min",
-    "No phone first hour","Drink 3 L water","Deep work / study","Journal",
-    "No sugar","Sleep by 11 pm","Screen time < 2 h"
-  ];
-  const HKEY = "habit-tracker-habits";
-  let HABITS = DEFAULT_HABITS.slice();
-  try { const saved = JSON.parse(localStorage.getItem(HKEY) || "null"); if (Array.isArray(saved) && saved.length) HABITS = saved; } catch(e){}
-  function saveHabits(){ try { localStorage.setItem(HKEY, JSON.stringify(HABITS)); } catch(e){} }
-  let pendingRm = null;
-  function removeHabit(hi){
-    HABITS.splice(hi, 1);
-    Object.keys(db).forEach(k => { if (db[k] && db[k].done) db[k].done.splice(hi, 1); });
-    pendingRm = null;
-    saveHabits(); save();
-  }
-  const KEY = "habit-tracker-v1";
-  const MONTHS = ["January","February","March","April","May","June","July","August","September","October","November","December"];
-  const now = new Date();
-  let year = now.getFullYear(), month = now.getMonth();
-
-  let db = {};
-  try { db = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e){ db = {}; }
-  function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){} }
-
-  const $ = id => document.getElementById(id);
-  const daysIn = (y,m) => new Date(y, m+1, 0).getDate();
-  const mkey = () => year + "-" + String(month+1).padStart(2,"0");
-
-  function data(){
-    const n = daysIn(year, month), k = mkey();
-    if (!db[k] || db[k].done.length !== HABITS.length || db[k].done[0].length !== n) {
-      const old = db[k] || {};
-      db[k] = {
-        done: HABITS.map((_, i) => {
-          const prev = old.done && old.done[i] ? old.done[i] : [];
-          return Array.from({length:n}, (_, d) => prev[d] === true || prev[d] === 1 ? 1 : (prev[d] === 2 ? 2 : 0));
-        }),
-        sleep: Array.from({length:n}, (_, d) => old.sleep && typeof old.sleep[d] === "number" ? old.sleep[d] : null)
-      };
-    }
-    return db[k];
-  }
-
-  // Days counted for the score: up to today if this is the current month, else the whole month.
-  function elapsedDays(){
-    const n = daysIn(year, month);
-    if (year === now.getFullYear() && month === now.getMonth()) return now.getDate();
-    const first = new Date(year, month, 1), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    return today < first ? 0 : n;
-  }
-
-  function fillMonthPicker(){
-    const sel = $("month"); sel.innerHTML = "";
-    MONTHS.forEach((m, i) => { const o = document.createElement("option"); o.value = i; o.textContent = m; sel.appendChild(o); });
-    sel.value = month;
-    $("year").value = year;
-  }
-
-  function render(){
-    const d = data(), n = daysIn(year, month);
-    const isThisMonth = year === now.getFullYear() && month === now.getMonth();
-    const todayDay = now.getDate();
-
-    // Grid
-    let h = "<thead><tr><th class='name'>Habit</th>";
-    for (let i = 1; i <= n; i++) h += "<th class='day" + (isThisMonth && i === todayDay ? " today" : "") + "'>" + i + "</th>";
-    h += "<th class='done'>Done</th></tr></thead><tbody>";
-    HABITS.forEach((name, hi) => {
-      const count = d.done[hi].filter(v => v === 1).length;
-      const armed = pendingRm === hi;
-      h += "<tr><td class='name'><span>" + name + "</span> <button class='rm" + (armed ? " armed" : "") + "' type='button' data-rm='" + hi + "' aria-label='" + (armed ? "Confirm remove " : "Remove ") + name + "'>" + (armed ? "Sure?" : "×") + "</button></td>";
-      for (let i = 0; i < n; i++) {
-        const st = d.done[hi][i];
-        h += "<td class='cell" + (isThisMonth && i+1 === todayDay ? " today-col" : "") + "'><button class='tick' type='button' data-h='" + hi + "' data-d='" + i + "' data-state='" + st + "' aria-pressed='" + (st === 1) + "' aria-label='" + name + ", day " + (i+1) + (st === 1 ? ", done" : (st === 2 ? ", missed" : "")) + "'></button></td>";
-      }
-      h += "<td class='done'>" + count + "</td></tr>";
-    });
-    h += "<tr class='sep'><td class='name'>Sleep (hrs)</td>";
-    for (let i = 0; i < n; i++) {
-      const v = d.sleep[i] == null ? "" : d.sleep[i];
-      h += "<td class='cell'><input class='sleep-in' type='number' min='0' max='24' step='0.5' data-s='" + i + "' value='" + v + "' aria-label='Sleep hours, day " + (i+1) + "'></td>";
-    }
-    h += "<td class='done'></td></tr></tbody>";
-    $("grid").innerHTML = h;
-
-    // Stats
-    const elapsed = elapsedDays();
-    let possible = HABITS.length * elapsed, doneTotal = 0;
-    for (let hi = 0; hi < HABITS.length; hi++) for (let i = 0; i < elapsed; i++) if (d.done[hi][i] === 1) doneTotal++;
-    const score = possible ? Math.round(doneTotal / possible * 100) : 0;
-
-    let longest = 0, run = 0;
-    for (let i = 0; i < n; i++) {
-      const any = HABITS.some((_, hi) => d.done[hi][i] === 1);
-      run = any ? run + 1 : 0;
-      if (run > longest) longest = run;
-    }
-    const sleepVals = d.sleep.slice(0, Math.max(elapsed, 0)).filter(v => typeof v === "number");
-    const avgSleep = sleepVals.length ? (sleepVals.reduce((a,b)=>a+b,0) / sleepVals.length) : null;
-
-    $("stats").innerHTML =
-      stat("Discipline score", score + "%", doneTotal + " of " + possible + " boxes ticked") +
-      stat("Longest streak", longest, "days with at least one habit") +
-      stat("Avg sleep", avgSleep == null ? "–" : avgSleep.toFixed(1) + " h", sleepVals.length + " nights logged") +
-      stat("Total ticks", doneTotal, "this month");
-
-    // Per-habit bars
-    $("bars").innerHTML = HABITS.map((name, hi) => {
-      const c = d.done[hi].slice(0, elapsed).filter(v => v === 1).length;
-      const pct = elapsed ? Math.round(c / elapsed * 100) : 0;
-      return "<div class='bar-row'><span>" + name + "</span><div class='track'><div class='fill' style='width:" + pct + "%'></div></div><span class='n'>" + c + "/" + elapsed + "</span></div>";
-    }).join("");
-
-    renderChart(d.sleep, n);
-  }
-
-  function stat(k, v, s){
-    return "<div class='stat'><div class='k'>" + k + "</div><div class='v'>" + v + "</div><div class='s'>" + s + "</div></div>";
-  }
-
-  function renderChart(sleep, n){
-    const W = Math.max(420, n * 16 + 40), H = 190, pad = {l:28, r:8, t:12, b:26};
-    const iw = W - pad.l - pad.r, ih = H - pad.t - pad.b;
-    const y = v => pad.t + ih - (v / 10) * ih;
-    const bw = iw / n;
-    let s = "<div class='scroll'><svg viewBox='0 0 " + W + " " + H + "' width='100%' role='img' aria-label='Sleep hours bar chart' style='min-width:" + Math.min(W, 420) + "px'>";
-    s += "<rect x='" + pad.l + "' y='" + y(9) + "' width='" + iw + "' height='" + (y(7) - y(9)) + "' style='fill:var(--accent-soft)'/>";
-    [0,5,10].forEach(t => {
-      s += "<line x1='" + pad.l + "' x2='" + (W - pad.r) + "' y1='" + y(t) + "' y2='" + y(t) + "' style='stroke:var(--line)' stroke-width='1'/>";
-      s += "<text x='" + (pad.l - 6) + "' y='" + (y(t) + 4) + "' text-anchor='end'>" + t + "</text>";
-    });
-    for (let i = 0; i < n; i++) {
-      const v = sleep[i];
-      const x = pad.l + i * bw + bw * 0.2;
-      if (typeof v === "number") {
-        const top = y(Math.min(v, 10));
-        s += "<rect x='" + x.toFixed(1) + "' y='" + top.toFixed(1) + "' width='" + (bw * 0.6).toFixed(1) + "' height='" + (pad.t + ih - top).toFixed(1) + "' rx='2' style='fill:var(--sleep)'/>";
-      }
-      if ((i + 1) === 1 || (i + 1) % 5 === 0) s += "<text x='" + (x + bw*0.3).toFixed(1) + "' y='" + (H - 8) + "' text-anchor='middle'>" + (i+1) + "</text>";
-    }
-    s += "</svg></div>";
-    $("chart").innerHTML = s;
-  }
-
-  $("grid").addEventListener("click", e => {
-    const rm = e.target.closest(".rm");
-    if (rm) {
-      const hi = +rm.dataset.rm;
-      if (pendingRm === hi) {
-        const name = HABITS[hi];
-        removeHabit(hi);
-        $("addMsg").textContent = "\"" + name + "\" remove ho gaya.";
-      } else {
-        pendingRm = hi;
-      }
-      render();
-      return;
-    }
-    const b = e.target.closest(".tick"); if (!b) return;
-    const d = data(), hi = +b.dataset.h, i = +b.dataset.d;
-    d.done[hi][i] = (d.done[hi][i] + 1) % 3;
-    save(); render();
-  });
-  $("grid").addEventListener("change", e => {
-    const inp = e.target.closest(".sleep-in"); if (!inp) return;
-    const d = data(), i = +inp.dataset.s, v = parseFloat(inp.value);
-    d.sleep[i] = isNaN(v) ? null : Math.max(0, Math.min(24, v));
-    save(); render();
-  });
-  $("month").addEventListener("change", e => { month = +e.target.value; fillMonthPicker(); render(); });
-  $("year").addEventListener("change", e => {
-    const y = parseInt(e.target.value, 10);
-    if (y >= 2000 && y <= 2100) { year = y; render(); } else { $("year").value = year; }
-  });
-  $("theme").addEventListener("click", () => {
-    const root = document.documentElement;
-    const dark = root.getAttribute("data-theme") === "dark" || (!root.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
-    root.setAttribute("data-theme", dark ? "light" : "dark");
-  });
-
-  $("addForm").addEventListener("submit", e => {
-    e.preventDefault();
-    const inp = $("newHabit"), msg = $("addMsg");
-    const name = inp.value.replace(/[<>&"']/g, "").trim().replace(/\s+/g, " ");
-    if (!name) { msg.textContent = "Habit ka naam likho."; return; }
-    if (HABITS.some(h => h.toLowerCase() === name.toLowerCase())) { msg.textContent = "Ye habit pehle se hai."; return; }
-    HABITS.push(name);
-    saveHabits();
-    inp.value = "";
-    msg.textContent = "\"" + name + "\" add ho gaya. ✅";
-    render();
-  });
-
-  fillMonthPicker();
-  render();
+(()=>{
+const STORE='earner-ayaan-folder-habits-v2';
+const icons=['💪','📚','💼','🎨','🧠','🏃','💰','🎯','✈️','🎮','🎵','🌱','🧘','🍎','💻','🏠','⭐','📷','🛒','❤️'];
+const colors=['#8b7cff','#50d6a2','#ff9d66','#5aa9ff','#ed78ae','#e5bc55','#55c3c9','#a78bfa'];
+const suggestions=[['fitness','gym','workout','exercise','health','yoga','फिटनेस','व्यायाम'],'💪',['study','education','learning','school',' पढ़ाई','books'],'📚'];
+const autoIcon=name=>{const n=name.toLowerCase();if(/fit|gym|workout|exercise|health|yoga|sport|व्यायाम/.test(n))return '💪';if(/study|learn|book|school|education| पढ़ाई/.test(n))return '📚';if(/work|office|job|client|business|काम/.test(n))return '💼';if(/travel|trip|tour|journey/.test(n))return '✈️';if(/design|art|creative|draw/.test(n))return '🎨';if(/money|save|finance|budget/.test(n))return '💰';if(/game|gaming/.test(n))return '🎮';if(/music|song/.test(n))return '🎵';if(/mind|mental|meditat/.test(n))return '🧠';return '📁'};
+let state;try{state=JSON.parse(localStorage.getItem(STORE))}catch(e){}if(!state||!Array.isArray(state.folders)){state={folders:[{id:'fitness',name:'Fitness',icon:'💪',color:colors[1],habits:['Workout','Walk','Stretch'].map((name,i)=>({id:'h'+i,name,days:{}}))},{id:'study',name:'Study',icon:'📚',color:colors[0],habits:['Read 20 minutes','Learn something new'].map((name,i)=>({id:'s'+i,name,days:{}}))}],active:'fitness'}}
+let editing=null,selectedIcon='📁',selectedColor=colors[0],activeId=state.active;
+const $=id=>document.getElementById(id),save=()=>localStorage.setItem(STORE,JSON.stringify(state)),folder=()=>state.folders.find(f=>f.id===activeId);
+const dayKey=()=>new Date().toLocaleDateString('en-CA');
+function renderFolders(){const root=$('folders');root.innerHTML='';if(!state.folders.length){root.innerHTML='<div class="empty">No folders yet. Tap “Add folder” to create your first one.</div>';$('workspace').hidden=true;return}state.folders.forEach(f=>{const b=document.createElement('button');b.className='folder'+(f.id===activeId?' active':'');b.style.setProperty('--folder',f.color);b.innerHTML='<span class="folder-icon">'+f.icon+'</span><div class="folder-name"></div><div class="folder-count">'+f.habits.length+' habits</div>';b.querySelector('.folder-name').textContent=f.name;b.addEventListener('click',()=>{activeId=f.id;state.active=f.id;save();render()});root.appendChild(b)});$('workspace').hidden=false}
+function renderWorkspace(){const f=folder();if(!f)return;$('activeIcon').textContent=f.icon;$('activeName').textContent=f.name;$('activeMeta').textContent=f.habits.length+' habits · Today';const list=$('habitList');list.innerHTML='';let done=0;f.habits.forEach(h=>{const isDone=!!h.days[dayKey()];if(isDone)done++;const row=document.createElement('div');row.className='habit';const check=document.createElement('button');check.className='check'+(isDone?' done':'');check.textContent=isDone?'✓':'';check.setAttribute('aria-label',isDone?'Mark not done':'Mark done');check.onclick=()=>{if(h.days[dayKey()])delete h.days[dayKey()];else h.days[dayKey()]=true;save();renderWorkspace()};const label=document.createElement('span');label.className='habitname'+(isDone?' done':'');label.textContent=h.name;const del=document.createElement('button');del.className='remove';del.textContent='×';del.title='Remove habit';del.onclick=()=>{if(confirm('Remove “'+h.name+'” from this folder?')){f.habits=f.habits.filter(x=>x.id!==h.id);save();render()}};row.append(check,label,del);list.appendChild(row)});if(!f.habits.length)list.innerHTML='<div class="empty">No habits in this folder yet. Add your first one above.</div>';const pct=f.habits.length?Math.round(done/f.habits.length*100):0;$('progressBar').style.width=pct+'%';$('progressText').textContent=done+' of '+f.habits.length+' completed today';$('progressPct').textContent=pct+'%'}
+function render(){renderFolders();renderWorkspace()}
+function openModal(f=null){editing=f?f.id:null;$('modalTitle').textContent=f?'Customize folder':'Create folder';$('folderName').value=f?f.name:'';selectedIcon=f?f.icon:'📁';selectedColor=f?f.color:colors[0];$('deleteFolder').hidden=!f;drawChoices();$('modalBack').classList.add('show');$('folderName').focus()}
+function drawChoices(){const ic=$('iconChoices');ic.innerHTML='';icons.forEach(i=>{const b=document.createElement('button');b.type='button';b.className='choice'+(i===selectedIcon?' selected':'');b.textContent=i;b.onclick=()=>{selectedIcon=i;drawChoices()};ic.appendChild(b)});const cs=$('colorChoices');cs.innerHTML='';colors.forEach(c=>{const b=document.createElement('button');b.type='button';b.className='swatch'+(c===selectedColor?' selected':'');b.style.background=c;b.setAttribute('aria-label','Select colour');b.onclick=()=>{selectedColor=c;drawChoices()};cs.appendChild(b)})}
+$('addFolder').onclick=()=>openModal();$('editFolder').onclick=()=>openModal(folder());$('cancelModal').onclick=()=>$('modalBack').classList.remove('show');$('modalBack').onclick=e=>{if(e.target===$('modalBack'))$('modalBack').classList.remove('show')};
+$('folderName').addEventListener('input',()=>{if(!editing){const guess=autoIcon($('folderName').value);if(guess!=='📁'){selectedIcon=guess;drawChoices()}}});
+$('folderForm').onsubmit=e=>{e.preventDefault();const name=$('folderName').value.trim();if(!name)return;if(editing){const f=state.folders.find(x=>x.id===editing);f.name=name;f.icon=selectedIcon;f.color=selectedColor;activeId=f.id}else{const f={id:'f'+Date.now(),name,icon:selectedIcon==='📁'?autoIcon(name):selectedIcon,color:selectedColor,habits:[]};state.folders.push(f);activeId=f.id}state.active=activeId;save();$('modalBack').classList.remove('show');render()};
+$('deleteFolder').onclick=()=>{const f=folder();if(!f||!confirm('Delete folder “'+f.name+'” and its habits?'))return;state.folders=state.folders.filter(x=>x.id!==f.id);activeId=state.folders[0]?.id||null;state.active=activeId;save();$('modalBack').classList.remove('show');render()};
+$('habitForm').onsubmit=e=>{e.preventDefault();const f=folder(),input=$('habitInput'),name=input.value.trim();if(!f||!name)return;if(f.habits.some(h=>h.name.toLowerCase()===name.toLowerCase())){alert('This habit is already in the folder.');return}f.habits.push({id:'h'+Date.now(),name,days:{}});input.value='';save();render()};
+$('themeBtn').onclick=()=>{document.body.classList.toggle('light');const light=document.body.classList.contains('light');document.documentElement.style.colorScheme=light?'light':'dark';document.body.style.background=light?'#f0f3fa':'var(--bg)';document.body.style.color=light?'#172033':'var(--text)'};
+render();
 })();
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
-}
 </script>
+</body></html>
