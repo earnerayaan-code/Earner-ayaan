@@ -1,56 +1,63 @@
-
 name: Build Offline Android APK
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
 
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
+          cache: gradle
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Prepare web app
+      - name: Verify web app files
         run: |
+          test -f index.html
+          test -f manifest.json
+          test -f sw.js
+          test -f icon.svg
           mkdir -p www
-          cp index.html script.js style.css www/
+          cp index.html www/index.html
+          cp manifest.json sw.js icon.svg www/
 
       - name: Install Capacitor
         run: |
           npm init -y
           npm install @capacitor/core@7 @capacitor/android@7
-          npm install -D @capacitor/cli@7
+          npm install --save-dev @capacitor/cli@7
 
       - name: Create Android project
         run: |
-          npx cap init "Earner Ayaan" "com.earnerayaan.app" --web-dir www
+          npx cap init "Earner Ayaan Habit Tracker" "com.earnerayaan.app" --web-dir www
           npx cap add android
           npx cap sync android
 
-      - name: Build APK
+      - name: Build debug APK
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Earner-Ayaan-Offline-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
