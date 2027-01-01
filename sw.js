@@ -1,5 +1,5 @@
-const CACHE_NAME = "earner-ayaan-habit-tracker-v1";
-const APP_SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg"];
+const CACHE_NAME = "earner-ayaan-habit-tracker-v2";
+const APP_SHELL = ["./", "./index.html", "./manifest.json", "./icon.svg", "./new-year-2027.html"];
 
 self.addEventListener("install", event => {
   event.waitUntil(
